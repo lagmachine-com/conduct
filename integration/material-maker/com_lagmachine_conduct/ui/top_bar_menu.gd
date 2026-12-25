@@ -85,6 +85,10 @@ func export(export_node, project):
 	await script.export(plugin, export_node, export["directory"], export["recommended_file_name"], export["file_format"])
 	
 func configureProject():
+	if OS.has_environment("CONDUCT_MANIFEST"):
+		onFileSelected(OS.get_environment("CONDUCT_MANIFEST"))
+		return
+
 	fileDialog.popup_centered()
 	
 func onFileSelected(file):

@@ -4,7 +4,11 @@ class_name Vessel
 var conduct_exe: String
 func set_manifest(manifest_path: String):
 	var dir = manifest_path.get_base_dir()
-	conduct_exe = dir + "/" + conduct_exe_name()
+	
+	if not OS.has_environment("CONDUCT_EXE"):
+		conduct_exe = dir + "/" + conduct_exe_name()
+	else:
+		conduct_exe = OS.get_environment("CONDUCT_EXE")
 
 func conduct_exe_name() -> String:
 	conduct_exe = "conduct"
@@ -12,7 +16,12 @@ func conduct_exe_name() -> String:
 		conduct_exe += ".exe"
 	return conduct_exe
 	
-func find_conduct_exe(current_file: String) -> bool:
+func find_conduct_exe(current_file: String) -> bool:	
+	
+	if OS.has_environment("CONDUCT_EXE"):
+		conduct_exe = OS.get_environment("CONDUCT_EXE")
+		return true
+
 	var path = current_file.get_base_dir()
 	
 	while path != "/" and path != "":
@@ -33,6 +42,8 @@ func run_process(args: PackedStringArray) -> Dictionary:
 	var output = []
 	print("Executing")
 	print(args)
+	
+	print("EXE: " + conduct_exe)
 	var exit_code = OS.execute(conduct_exe, args, output, false, false)
 	print(output[0])
 	var result = JSON.parse_string(output[0])
