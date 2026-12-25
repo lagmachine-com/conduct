@@ -1,10 +1,11 @@
 use std::collections::BTreeMap;
 
-use log::{debug, warn};
+use log::{debug, trace, warn};
 
 use crate::core::{
     asset::Asset,
     context::{Context, ContextMode},
+    error::ProjectError,
     project::Project,
 };
 
@@ -18,7 +19,7 @@ pub trait ElementResolver {
         &self,
         asset_name: String,
         context: &Context,
-    ) -> BTreeMap<String, ResolvedElementData>;
+    ) -> Result<BTreeMap<String, ResolvedElementData>, ProjectError>;
 
     fn get_element(
         &self,
@@ -42,7 +43,10 @@ impl ElementResolver for Project {
     ) -> Option<ResolvedElementData> {
         let result = self.get_elements(asset_name, context);
 
-        return result.get(&element_name).cloned();
+        match result {
+            Ok(results) => results.get(&element_name).cloned(),
+            Err(_) => None,
+        }
     }
 
     // Resolve the list of elements for a given asset
@@ -50,16 +54,16 @@ impl ElementResolver for Project {
         &self,
         asset_name: String,
         context: &Context,
-    ) -> BTreeMap<String, ResolvedElementData> {
+    ) -> Result<BTreeMap<String, ResolvedElementData>, ProjectError> {
         let asset = self.get_asset_by_name(asset_name.clone());
 
-        debug!("Getting assets with context: {:#?}", context);
+        trace!("Getting assets with context: {:#?}", context);
 
         let (asset, category_path) = match asset {
             Some(asset) => asset,
             None => {
                 warn!("Asset {} does not exist", asset_name);
-                panic!()
+                return Err(ProjectError::Message("Asset does not exist".to_string()));
             }
         };
 
@@ -81,7 +85,7 @@ impl ElementResolver for Project {
         );
         add_elements_from_department_default(&mut result, self, asset, context, element_data);
 
-        result
+        Ok(result)
     }
 }
 
@@ -92,7 +96,7 @@ fn add_elements_from_department_default(
     context: &Context,
     element_data: ResolvedElementData,
 ) {
-    debug!("Adding elements from default departments");
+    trace!("Adding elements from default departments");
     match context.mode {
         ContextMode::Load => {
             for (dept_name, _elements) in asset.departments.iter() {
@@ -150,7 +154,7 @@ fn add_elements_from_category_template(
     context: &Context,
     element_data: ResolvedElementData,
 ) {
-    debug!("Adding elements from category template");
+    trace!("Adding elements from category template");
     let category = project.get_category_by_path(category_path.clone());
     match category {
         Some(category) => match &category.template {
@@ -167,7 +171,7 @@ fn add_elements_from_asset(
     context: &Context,
     element_data: ResolvedElementData,
 ) {
-    debug!("Adding elements from asset");
+    trace!("Adding elements from asset");
     for (name, elements) in asset.departments.iter() {
         match context.mode {
             // If we are in export context, we only want to see the elements this department owns
@@ -203,7 +207,7 @@ fn add_elements(
     for element in elements.iter() {
         match &element.element {
             Element::Value(name) => {
-                debug!(" - got element: {}", name);
+                trace!(" - got element: {}", name);
                 result.insert(name.clone(), element.context.clone());
             }
             Element::Operator(element_operator) => {

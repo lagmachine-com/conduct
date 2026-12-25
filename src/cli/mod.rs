@@ -7,7 +7,7 @@ use clap::Parser;
 use log::*;
 pub use result::CliResult;
 
-use crate::core::commands::{write_command_result, Command, CommandType};
+use crate::core::commands::{write_command_result, Command, CommandContext, CommandType};
 
 #[derive(Debug, Parser)]
 #[command(name = "conduct")]
@@ -43,6 +43,13 @@ fn get_project_manifest_path(cli: &CLI) -> PathBuf {
         paths.push(path);
     }
 
+    match std::env::var("CONDUCT_MANIFEST") {
+        Ok(var) => {
+            return PathBuf::from(var);
+        }
+        Err(_) => (),
+    }
+
     for path in paths.iter() {
         let mut test_path = PathBuf::from(path);
         test_path.push("manifest.yml");
@@ -67,7 +74,7 @@ fn get_project_manifest_path(cli: &CLI) -> PathBuf {
         }
     }
 
-    panic!("Could not find project manifest")
+    panic!("Could not find project manifest, you might want to use `--project-dir <PATH>`")
 }
 
 pub fn cli() -> CliResult {
@@ -92,8 +99,8 @@ pub fn cli() -> CliResult {
 
     match args.command {
         Some(command) => {
-            debug!("Running command: {:?}", command);
-            let result = CommandType::execute(command, &project);
+            info!("Running command: {:?}", command);
+            let result = CommandType::execute(command, &project, CommandContext { is_cli: true });
 
             match result {
                 Ok(value) => match value {
@@ -103,7 +110,7 @@ pub fn cli() -> CliResult {
                     }
                     None => CliResult::Success,
                 },
-                Err(_) => CliResult::Error("".to_string()),
+                Err(error) => CliResult::Error(error.to_string()),
             }
         }
         None => {

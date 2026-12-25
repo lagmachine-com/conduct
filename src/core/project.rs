@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 
 use indexmap::IndexMap;
-use log::{debug, info, warn};
+use log::{debug, info, trace, warn};
 use path_absolutize::Absolutize;
 use serde_yaml::Mapping;
 
@@ -11,6 +11,7 @@ use crate::core::{asset, format};
 
 use super::asset::{Asset, AssetCategory, AssetEntry};
 use super::department::{self, Department};
+use super::error::ProjectError;
 use super::program::{self, Program};
 use super::version_control::VersionControlConfig;
 
@@ -24,6 +25,7 @@ pub struct Project {
     pub assets: AssetCategory,
     pub version_control: VersionControlConfig,
     pub shots: ShotEntry,
+    pub setup_path_template: Option<String>,
 }
 
 impl Project {
@@ -131,7 +133,7 @@ impl Project {
         let mut current = &self.assets;
 
         for part in parts.into_iter() {
-            debug!("Looking for part: {}", part);
+            trace!("Looking for part: {}", part);
             let result = current.children.get(part);
             match result {
                 Some(result) => match result {
@@ -151,7 +153,7 @@ impl Project {
         let mut current = &self.assets;
 
         for part in parts.into_iter() {
-            debug!("Looking for part: {}", part);
+            trace!("Looking for part: {}", part);
             let result = current.children.get(part);
             match result {
                 Some(result) => match result {
@@ -171,7 +173,7 @@ impl Project {
         let mut current = &mut self.assets;
 
         for part in parts.into_iter() {
-            debug!("Looking for part: {}", part);
+            trace!("Looking for part: {}", part);
             let result = current.children.get_mut(part);
             match result {
                 Some(result) => match result {
@@ -183,6 +185,71 @@ impl Project {
         }
 
         None
+    }
+
+    pub fn get_mut_category_by_path(&mut self, path: String) -> Option<&mut AssetCategory> {
+        let parts = path.split('/');
+
+        let mut current = &mut self.assets;
+
+        for part in parts.into_iter() {
+            trace!("Looking for part: {}", part);
+            let result = current.children.get_mut(part);
+            match result {
+                Some(result) => match result {
+                    AssetEntry::Category(asset_category) => current = asset_category,
+                    _ => panic!("Found unexpected asset while parsing category path"),
+                },
+                None => return None,
+            }
+        }
+
+        Some(current)
+    }
+
+    pub fn create_category_tree_from_path(&mut self, path: &String) -> Option<ProjectError> {
+        let parts: Vec<String> = path.split('/').map(|x| x.to_string()).collect();
+        let mut current = &mut self.assets;
+
+        for i in 0..parts.len() {
+            let part = &parts[i];
+
+            let entry = current.children.get(part);
+            current = match entry {
+                Some(_) => match current.children.get_mut(part) {
+                    Some(entry) => match entry {
+                        AssetEntry::Asset(_) => panic!(),
+                        AssetEntry::Category(asset_category) => asset_category,
+                    },
+                    _ => panic!(),
+                },
+                None => {
+                    for child in current.children.values().into_iter() {
+                        match child {
+                            AssetEntry::Asset(_) => return Some(ProjectError::Message("Cannot create a new category in a category which already contains assets".to_string())),
+                            AssetEntry::Category(_) => continue,
+                        }
+                    }
+
+                    current.children.insert(
+                        part.clone(),
+                        AssetEntry::Category(AssetCategory {
+                            name: part.clone(),
+                            template: None,
+                            children: BTreeMap::new(),
+                        }),
+                    );
+
+                    let result = current.children.get_mut(part).unwrap();
+                    match result {
+                        AssetEntry::Asset(_) => panic!(),
+                        AssetEntry::Category(asset_category) => asset_category,
+                    }
+                }
+            }
+        }
+
+        return None;
     }
 }
 
@@ -226,7 +293,7 @@ fn is_valid_project_structure(project: &Project) -> bool {
     let mut asset_names = HashSet::<String>::new();
 
     for entry in flat.iter() {
-        debug!("Checking asset: {}", entry.0);
+        trace!("Checking asset: {}", entry.0);
         if asset_names.insert(entry.0.clone()) == false {
             warn!("Invalid project structure, found duplicate asset entry");
             return false;
@@ -247,6 +314,16 @@ pub fn to_yaml(project: &Project) -> serde_yaml::Value {
         "display_name".into(),
         serde_yaml::Value::String(project.get_display_name()),
     );
+
+    match &project.setup_path_template {
+        Some(template) => {
+            mapping.insert(
+                "setup_path_template".into(),
+                serde_yaml::to_value(template).unwrap(),
+            );
+        }
+        None => (),
+    }
 
     mapping.insert(
         "programs".into(),
@@ -328,7 +405,7 @@ pub fn from_yaml(content: String, file_path: PathBuf) -> Project {
         .expect("Version control config was not a valid mapping");
 
     let config = crate::core::version_control::from_yaml(config);
-    debug!("Using version control config: {:?}", config);
+    trace!("Using version control config: {:?}", config);
 
     info!(" --- Reading shots ---");
     let shot_data = map.get("shots");
@@ -339,6 +416,16 @@ pub fn from_yaml(content: String, file_path: PathBuf) -> Project {
         None => ShotEntry::Subcategory(IndexMap::new()),
     };
 
+    let mut setup_path_template: Option<String> = None;
+
+    match map.get("setup_path_template") {
+        Some(v) => match v {
+            serde_yaml::Value::String(v) => setup_path_template = Some(v.clone()),
+            _ => (),
+        },
+        None => (),
+    }
+
     let result = Project {
         manifest_file: file_path,
         identifier: identifier.to_string(),
@@ -348,6 +435,7 @@ pub fn from_yaml(content: String, file_path: PathBuf) -> Project {
         version_control: config,
         programs: programs,
         shots: shots,
+        setup_path_template: setup_path_template,
     };
 
     to_yaml(&result);

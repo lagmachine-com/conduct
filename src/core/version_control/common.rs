@@ -1,6 +1,6 @@
 use std::{collections::HashMap, path::PathBuf};
 
-use log::{info, warn};
+use log::{trace, warn};
 use serde::{Deserialize, Serialize};
 
 use crate::core::{
@@ -48,7 +48,7 @@ pub fn resolve_element_path(
 
     match project.get_asset_by_name(asset_name.clone()) {
         Some(asset) => {
-            info!("Found asset at path: {}", asset.1);
+            trace!("Found asset at path: {}", asset.1);
             map.insert("category", asset.1);
         }
         None => {
@@ -70,9 +70,17 @@ pub fn resolve_element_path(
             map.insert("element", element_name.clone());
 
             if data.is_shot_local() {
-                map.insert("shot", data.get_shot().unwrap());
-                info!("Resolved shot: {}", data.get_shot().unwrap())
+                match data.get_shot() {
+                    Some(shot) => {
+                        map.insert("shot", shot.clone());
+                        trace!("Resolved shot: {}", shot)
+                    },
+                    None => {
+                        return Err(ExportError::Message(format!("Tried to resolve the path of a shot_local element '{}', but we are not in a shot context", element_name).into()))
+                    },
+                }
             }
+
             data
         }
         None => {
@@ -111,22 +119,25 @@ pub fn resolve_element_path(
     }
 
     for entry in path_order {
-        info!("Adding {} to path", entry);
+        trace!("Adding {} to path", entry);
         match map.get(entry.as_str()) {
             Some(entry) => {
                 for part in entry.split("/").into_iter() {
-                    info!("Pushing: {}", part);
+                    trace!("Pushing: {}", part);
                     result.push(part);
                 }
             }
             None => {
-                info!("Part '{}' was not included in the path order", entry)
+                trace!("Part '{}' was not included in the path order", entry)
             }
         }
     }
 
     let file_name = if element_data.is_shot_local() {
-        let shot_name = element_data.get_shot().unwrap().replace("/", "-");
+        let shot_name = element_data
+            .get_shot()
+            .expect("Element data is shot local, but the element data didn't resolve to a shot")
+            .replace("/", "-");
         format!(
             "{}_{}_{}_{}",
             asset_name, shot_name, department, element_name

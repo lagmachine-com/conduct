@@ -1,6 +1,9 @@
-#[derive(Clone, Debug)]
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct ResolvedElementData {
-    scene_local: bool,
+    shot_local: bool,
     dependencies: Option<Vec<String>>,
     asset: Option<String>,
     shot: Option<String>,
@@ -10,7 +13,7 @@ pub struct ResolvedElementData {
 impl ResolvedElementData {
     pub fn new() -> Self {
         ResolvedElementData {
-            scene_local: false,
+            shot_local: false,
             dependencies: None,
             asset: None,
             shot: None,
@@ -19,15 +22,15 @@ impl ResolvedElementData {
     }
 
     pub fn set_shot_local(&mut self, value: bool) {
-        self.scene_local = value;
+        self.shot_local = value;
     }
 
     pub fn is_shot_local(&self) -> bool {
-        self.scene_local
+        self.shot_local
     }
 
     pub fn set_shot(&mut self, value: &String) {
-        self.shot = Some(value.to_lowercase());
+        self.shot = Some(value.clone());
     }
 
     pub fn get_shot(&self) -> Option<String> {
