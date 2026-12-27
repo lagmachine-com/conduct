@@ -131,7 +131,7 @@ jobs:
         asset_name: conduct-inkscape.zip
         asset_content_type: application/zip
 
-release-materialmaker-integration:
+  release-materialmaker-integration:
     runs-on: ubuntu-22.04
     steps:
     - uses: actions/checkout@v3
