@@ -12,7 +12,7 @@ import { TextField, TextFieldInput } from '~/components/ui/text-field';
 
 interface file {
     path: string;
-    mime: string;
+    mime: string | null;
 }
 
 const DialogIngest: Component = () => {
@@ -74,6 +74,7 @@ const DialogIngest: Component = () => {
 
         if (event.data.type == "drag_drop_dropped") {
             console.log("Files dropped");
+            console.log(event.data.data)
 
             if (step() == "select_files") {
                 setFiles(event.data.data)
@@ -240,6 +241,12 @@ const DialogIngest: Component = () => {
                             <SelectContent class=' overflow-y-auto max-h-[50vh]' />
                         </Select>
                     </Show>
+                    <Show when={files().length == 0}>
+                        <div class='text-xs text-muted-foreground'>
+
+                        No Files Selected
+                        </div>
+                    </Show>
                     <Show when={elements() != undefined && formats() != undefined && files().length > 0 && shots()}>
                         <Card>
                             <CardHeader>
@@ -329,9 +336,9 @@ const DialogIngest: Component = () => {
                                                 </div>
                                                 <div>
 
-                                                    <Show when={canPreviewFileType(e.mime)}>
+                                                    <Show when={e.mime != null && canPreviewFileType(e.mime)}>
                                                         {
-                                                            buildPreview(e.path, e.mime)
+                                                            buildPreview(e.path, e.mime!)
                                                         }
                                                     </Show>
 
