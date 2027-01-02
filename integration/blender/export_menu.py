@@ -38,10 +38,40 @@ def draw_publish(layout, context):
     layout.label(text=publish.name)
 
     layout.operator("conduct.run_selected_export", icon='FILE_TICK', text="Run Selected")
-    
+
+
+
     layout.prop(publish, 'format')
+
+
+    layout.separator()
+
+    layout.label(text="Overrides: (Optional)")
+
+    layout.prop_search(
+        publish,
+        "shot_override",
+        context.scene.conduct,
+        "shots",
+        results_are_suggestions=True,
+        text='Shot'
+    )
+
+    layout.prop_search(
+        publish,
+        "asset_override",
+        context.scene.conduct,
+        "assets",
+        results_are_suggestions=True,
+        text='Asset'
+    )
     
+    layout.separator()
+
+
     layout.label(text="Objects:")
+
+
 
     row = layout.row()
 

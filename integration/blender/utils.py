@@ -1,9 +1,9 @@
 import bpy
 import os
 from .conduct import conduct
-from . import properties
 
-def get_conduct_data() -> properties.ConductProperties:
+
+def get_conduct_data():
     for scene in bpy.data.scenes:
         if scene.conduct != None and scene.conduct.asset != None and scene.conduct.asset != "":
             return scene.conduct

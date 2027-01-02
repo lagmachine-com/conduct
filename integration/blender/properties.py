@@ -2,6 +2,7 @@ import bpy
 from bpy.app.handlers import persistent
 import random
 import time
+from . import utils
 
 conduct_export_formats = None
 
@@ -134,11 +135,15 @@ class ExportObject(bpy.types.PropertyGroup):
     def value(self):
         return getattr(self, self.id_type)
 
+class SearchItem(bpy.types.PropertyGroup):
+    name: bpy.props.StringProperty()
 
 class ExportDefinition(bpy.types.PropertyGroup):
     name: bpy.props.StringProperty()
     icon: bpy.props.StringProperty()
     items: bpy.props.CollectionProperty(type=ExportObject)
+    shot_override: bpy.props.StringProperty()
+    asset_override: bpy.props.StringProperty()
 
     format_str: bpy.props.StringProperty() # used to store the actual selected file format in string form, so that if a file format is removed or re-ordered, it doesnt get wrong value
     format: bpy.props.EnumProperty(name="Format", items=target_file_format_callback, get=target_file_format_getter, set=target_file_format_setter)
@@ -147,6 +152,8 @@ class ConductProperties(bpy.types.PropertyGroup):
     department: bpy.props.StringProperty(name="Department")
     asset: bpy.props.StringProperty(name="Asset")
     shot: bpy.props.StringProperty(name="Shot")
+    shots: bpy.props.CollectionProperty(type=SearchItem)
+    assets: bpy.props.CollectionProperty(type=SearchItem)
 
     exports: bpy.props.CollectionProperty(type = ExportDefinition)
     export_index: bpy.props.IntProperty()
@@ -158,16 +165,37 @@ def load_handler(dummy):
     global conduct_export_formats
     conduct_export_formats = None
 
+    data = utils.get_conduct_data()
+
+
+
+    if data != None:
+
+        print(data)
+        print(dir(data))
+
+        data.shots.clear()
+        data.assets.clear()
+        
+        for shot in utils.get_conduct_object().get_shot_list():
+            data.shots.add().name = shot
+
+        summary = utils.get_conduct_object().get_summary()
+        for asset in summary['assets_flat']:
+            data.assets.add().name = asset
+
 def register():
-    bpy.app.handlers.load_post.append(load_handler)
+    bpy.utils.register_class(SearchItem)
     bpy.utils.register_class(ExportObject)
     bpy.utils.register_class(ExportDefinition)
     bpy.utils.register_class(ConductProperties)
     bpy.types.Scene.conduct = bpy.props.PointerProperty(type=ConductProperties)
+    bpy.app.handlers.load_post.append(load_handler)
  
  
 def unregister():
     bpy.utils.unregister_class(ConductProperties)
     bpy.utils.unregister_class(ExportDefinition)
     bpy.utils.unregister_class(ExportObject)
+    bpy.utils.unregister_class(SearchItem)
     bpy.app.handlers.load_post.remove(load_handler)

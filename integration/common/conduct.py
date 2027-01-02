@@ -66,6 +66,10 @@ class Conduct:
 
         return json.loads(data)
 
+    def get_shot_list(self):
+        result = self.run_process(["list-shots"])
+        return result["shots"]
+
     def get_summary(self):
         summary = self.run_process(["summary"])
         return summary

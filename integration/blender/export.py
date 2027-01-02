@@ -66,7 +66,34 @@ class OT_RunSelectedExport(Operator):
         items = [c.value for c in export.items]
 
         conduct = utils.get_conduct_object()
-        result = conduct.export(data.department, export.format, data.asset, name, data.shot)
+        asset = data.asset
+        shot = data.shot
+
+        if export.asset_override != "" and export.asset_override != None:
+            asset = export.asset_override
+            print("Exporting to overidden asset: " + asset)
+
+        if export.shot_override != "" and export.shot_override != None:
+            shot = export.shot_override
+            print("Exporting to overidden shot: " + shot)
+
+
+        data.asset = asset
+        data.shot = shot  
+
+        class ExportData:
+            pass  
+
+        export_data = ExportData()
+
+
+        setattr(export_data, "department", data.department)
+        setattr(export_data, "asset", asset)
+        setattr(export_data, "shot", shot)
+        setattr(export_data, "exports", data.exports)
+        
+
+        result = conduct.export(data.department, export.format, asset, name, shot)
 
         locals = {}
 
@@ -80,7 +107,7 @@ class OT_RunSelectedExport(Operator):
                 continue
 
             exporter_instance = instance()
-            exporter_instance.data = data
+            exporter_instance.data = export_data
 
             try:
                 exporter_instance.export(
@@ -95,6 +122,8 @@ class OT_RunSelectedExport(Operator):
                 traceback.print_exc()
                 return {'FINISHED'}
         
+
+
         self.report({'INFO'}, "Exported %s!" % name)
 
         return {'FINISHED'}
