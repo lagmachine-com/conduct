@@ -1,0 +1,203 @@
+{
+	"lib": [
+		{
+			"connections": [
+				{
+					"from": "gen_inputs",
+					"from_port": 0,
+					"to": "gen_outputs",
+					"to_port": 0
+				}
+			],
+			"icon_data": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAACdJREFUeJztwQENAAAAwqD3T20ON6AAAAAAAAAAAAAAAAAAAACAdwNAQAABj/LJUQAAAABJRU5ErkJggg==",
+			"label": "Conduct Export",
+			"longdesc": "",
+			"name": "graph_2",
+			"nodes": [
+				{
+					"name": "export",
+					"node_position": {
+						"x": 4000.0,
+						"y": 440.0
+					},
+					"parameters": {
+						"size": 5.0,
+						"suffix": "varA"
+					},
+					"seed_int": 0,
+					"type": "export"
+				},
+				{
+					"name": "gen_inputs",
+					"node_position": {
+						"x": 3520.0,
+						"y": 580.0
+					},
+					"parameters": {
+
+					},
+					"ports": [
+						{
+							"name": "port0",
+							"type": "rgba"
+						}
+					],
+					"seed_int": 0,
+					"type": "ios"
+				},
+				{
+					"name": "gen_outputs",
+					"node_position": {
+						"x": 4320.0,
+						"y": 580.0
+					},
+					"parameters": {
+
+					},
+					"ports": [
+						{
+							"name": "unnamed",
+							"type": "rgba"
+						}
+					],
+					"seed_int": 0,
+					"type": "ios"
+				},
+				{
+					"name": "gen_parameters",
+					"node_position": {
+						"x": 3940.0,
+						"y": 100.0
+					},
+					"parameters": {
+						"element": "varA",
+						"end_time": 0.5,
+						"format": ".png",
+						"num_frames": 10.0,
+						"resolution": 5.0,
+						"start_time": 0.0,
+						"suffix": ""
+					},
+					"seed_int": 0,
+					"type": "remote",
+					"widgets": [
+						{
+							"label": "Element",
+							"linked_widgets": [
+								{
+									"node": "export",
+									"widget": "suffix"
+								}
+							],
+							"name": "element",
+							"type": "linked_control"
+						},
+						{
+							"label": "Resolution",
+							"linked_widgets": [
+								{
+									"node": "export",
+									"widget": "size"
+								}
+							],
+							"name": "resolution",
+							"type": "linked_control"
+						},
+						{
+							"default": 0.0,
+							"label": "Start Time",
+							"max": 1000.0,
+							"min": 0.0,
+							"name": "start_time",
+							"step": 1.0,
+							"type": "named_parameter"
+						},
+						{
+							"default": 10.0,
+							"label": "End Time",
+							"max": 1000.0,
+							"min": 0.0,
+							"name": "end_time",
+							"step": 1.0,
+							"type": "named_parameter"
+						},
+						{
+							"default": 1.0,
+							"label": "Num Frames",
+							"max": 100.0,
+							"min": 0.0,
+							"name": "num_frames",
+							"step": 1.0,
+							"type": "named_parameter"
+						},
+						{
+							"label": "File Format",
+							"linked_widgets": [
+								{
+									"node": "export_2",
+									"widget": "suffix"
+								}
+							],
+							"name": "format",
+							"type": "linked_control"
+						},
+						{
+							"label": "Suffix",
+							"linked_widgets": [
+								{
+									"node": "export_3",
+									"widget": "suffix"
+								}
+							],
+							"name": "suffix",
+							"type": "linked_control"
+						}
+					]
+				},
+				{
+					"name": "export_2",
+					"node_position": {
+						"x": 4240.0,
+						"y": 440.0
+					},
+					"parameters": {
+						"size": 10.0,
+						"suffix": ".png"
+					},
+					"seed_int": 0,
+					"type": "export"
+				},
+				{
+					"name": "export_3",
+					"node_position": {
+						"x": 4460.0,
+						"y": 440.0
+					},
+					"parameters": {
+						"size": 10.0,
+						"suffix": ""
+					},
+					"seed_int": 0,
+					"type": "export"
+				}
+			],
+			"parameters": {
+				"element": "varA",
+				"end_time": 0.5,
+				"format": ".sheet.png",
+				"num_frames": 10.0,
+				"resolution": 5.0,
+				"start_time": 0.0,
+				"suffix": ""
+			},
+			"plugin_data": {
+
+			},
+			"seed_int": 0,
+			"shortdesc": "",
+			"tree_item": "Conduct/Conduct Export",
+			"type": "graph"
+		}
+	],
+	"name": "Conduct Integration"
+}
